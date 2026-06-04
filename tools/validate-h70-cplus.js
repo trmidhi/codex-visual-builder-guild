@@ -13,7 +13,37 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('yaml');
 
-const SOURCE_DIR =
+// Parse CLI arguments
+const args = process.argv.slice(2);
+const flags = {};
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--verbose' || args[i] === '-v') {
+    flags.verbose = true;
+  } else if (args[i] === '--json') {
+    flags.json = true;
+  } else if (args[i] === '--no-color') {
+    flags.nocolor = true;
+  } else if (args[i] === '--dir' || args[i] === '-d') {
+    flags.dir = args[++i];
+  } else if (args[i] === '--help' || args[i] === '-h') {
+    console.log(`H70-C+ Format Validator
+
+Usage: node tools/validate-h70-cplus.js [options]
+
+Options:
+  --verbose, -v    Show detailed per-skill output
+  --json           Output results as JSON
+  --no-color       Disable ANSI color output
+  --dir, -d PATH   Validate skills in specific directory
+  --help, -h       Show this help message
+`);
+    process.exit(0);
+  }
+}
+const VERBOSE = flags.verbose;
+const JSON_OUTPUT = flags.json;
+const NO_COLOR = flags.nocolor;
+const SOURCE_DIR = flags.dir ||
   process.env.SPAWNER_H70_SKILLS_DIR ||
   process.env.H70_SKILLS_LAB_DIR ||
   path.resolve(__dirname, '..');
@@ -229,6 +259,7 @@ function main() {
       // Skip non-H70-C+ files
       if (!content.includes('format: H70-C+')) {
         skipped++;
+        if (VERBOSE) console.log(`  ⏭️  Skipped (not H70-C+): ${path.relative(SOURCE_DIR, filePath)}`);
         continue;
       }
 
@@ -245,8 +276,13 @@ function main() {
         invalid++;
         totalErrors += result.errors.length;
         invalidSkills.push(result);
+        if (VERBOSE) {
+          console.log(`  ❌ Invalid: ${result.relativePath}`);
+          result.errors.forEach(e => console.log(`     Error: ${e}`));
+        }
       } else {
         valid++;
+        if (VERBOSE) console.log(`  ✅ Valid: ${result.relativePath}`);
       }
 
       if (result.warnings.length > 0) {
