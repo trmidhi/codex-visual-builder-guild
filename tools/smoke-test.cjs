@@ -5,6 +5,34 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const yaml = require('yaml');
 
+// Parse CLI arguments
+const args = process.argv.slice(2);
+const flags = {};
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--json') {
+    flags.json = true;
+  } else if (args[i] === '--verbose' || args[i] === '-v') {
+    flags.verbose = true;
+  } else if (args[i] === '--no-color') {
+    flags.nocolor = true;
+  } else if (args[i] === '--help' || args[i] === '-h') {
+    console.log(`Codex Visual Builder Guild - Smoke Test
+
+Usage: node tools/smoke-test.cjs [options]
+
+Options:
+  --json           Output results as JSON
+  --verbose, -v    Show detailed per-check output
+  --no-color       Disable ANSI color output
+  --help, -h       Show this help message
+`);
+    process.exit(0);
+  }
+}
+const JSON_OUTPUT = flags.json;
+const VERBOSE = flags.verbose;
+const NO_COLOR = flags.nocolor;
+
 const ROOT = path.resolve(__dirname, '..');
 const DESIGN_DIR = path.join(ROOT, 'design');
 const BUNDLE_FILE = path.join(ROOT, 'bundles', 'codex-visual-builder-loop.yaml');
@@ -191,6 +219,17 @@ for (const [query, expectedId, maxRank] of smokeQueries) {
 
 if (process.exitCode) {
   process.exit(process.exitCode);
+}
+
+if (JSON_OUTPUT) {
+  console.log(JSON.stringify({
+    passed: process.exitCode ? false : true,
+    skills_count: skills.length,
+    bundle_id: bundle.id,
+    codex_install: 'passed',
+    unresolved_delegates: unresolved.length === 0 ? [] : unresolved
+  }));
+  process.exit(0);
 }
 
 console.log('Smoke test passed');
